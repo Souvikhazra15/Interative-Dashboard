@@ -88,3 +88,137 @@ with col2:
     fig = px.pie(filter_df, values ="Sales", names = "Region", hole = 0.5, template = "seaborn")
     fig.update_traces(text = filter_df["Region"], textposition = "outside", textinfo = "percent+label")
     st.plotly_chart(fig, use_container_width=True, height = 200)
+
+# Data View Section
+st.markdown("---")
+st.subheader("📊 Data Analytics")
+
+category_col, region_col = st.columns(2)
+
+with category_col:
+    with st.expander("📈 Category Sales Data", expanded=False):
+        st.write("**Category wise sales breakdown:**")
+        st.dataframe(
+            category_df.style.background_gradient(cmap="Wistia"),
+            use_container_width=True
+        )
+        csv = category_df.to_csv(index=False).encode('utf-8')
+        st.download_button(
+            label="📥 Download Category Data (CSV)",
+            data=csv,
+            file_name='category_sales_data.csv',
+            mime='text/csv',
+            help="Download category sales data as CSV file"
+        )
+
+with region_col:
+    with st.expander("🌍 Region Sales Data", expanded=False):
+        region_summary = filter_df.groupby(by=["Region"], as_index=False)["Sales"].sum()
+        st.write("**Region wise sales breakdown:**")
+        st.dataframe(
+            region_summary.style.background_gradient(cmap="Oranges"),
+            use_container_width=True
+        )
+        csv = region_summary.to_csv(index=False).encode('utf-8')
+        st.download_button(
+            label="📥 Download Region Data (CSV)",
+            data=csv,
+            file_name='region_sales_data.csv',
+            mime='text/csv',
+            help="Download region sales data as CSV file"
+        )
+
+filter_df["month_year"] = filter_df["Order Date"].dt.to_period("M")
+st.subheader('📈 Time Series Analysis')
+
+# Convert period to string for proper grouping
+filter_df["month_year_str"] = filter_df["month_year"].dt.strftime("%Y-%m")
+linechart = filter_df.groupby("month_year_str")["Sales"].sum().reset_index()
+linechart.columns = ["month_year", "Sales"]
+
+fig2 = px.line(linechart, x="month_year", y="Sales", 
+               labels={"Sales": "Sales Amount", "month_year": "Month-Year"}, 
+               height=500, 
+               template="plotly_white",
+               title="Sales Trend Over Time")
+fig2.update_traces(line_color='#1f77b4', line_width=3)
+fig2.update_layout(
+    xaxis_title="Month-Year",
+    yaxis_title="Sales Amount ($)",
+    title_x=0.5
+)
+st.plotly_chart(fig2, use_container_width=True)
+
+with st.expander("📉 Monthly Sales Data", expanded=False):
+    st.write(linechart.style.background_gradient(cmap="Blues"))
+    csv = linechart.to_csv(index=False).encode('utf-8')
+    st.download_button(
+        label="📥 Download Monthly Sales Data (CSV)",
+        data=csv,
+        file_name='monthly_sales_data.csv',
+        mime='text/csv',
+        help="Download monthly sales data as CSV file"
+    )
+
+#create a tree map using tree map
+st.subheader("Hierarchical Sales Analysis using treeMap")
+fig3 = px.treemap(filter_df, path = ["Region","Category", "Sub-Category"], values = "Sales",
+                  color = "Sales", color_continuous_scale = "RdBu",)
+fig3.update_layout(width = 800, height = 500)
+st.plotly_chart(fig3, use_container_width=True)
+
+chart1, chart2 = st.columns(2)
+with chart1:
+    st.subheader('Segment wise Sales')
+    fig = px.pie(filter_df, values = "Sales", names = "Segment", hole = 0.5, template = "seaborn")
+    fig.update_traces(text = filter_df["Segment"], textposition = "outside", textinfo = "percent+label")
+    st.plotly_chart(fig, use_container_width=True, height = 200)
+
+with chart2:
+    st.subheader("Ship Mode Sales")
+    fig = px.pie(filter_df, values = "Sales", names = "Ship Mode", hole = 0.5, template = "seaborn")
+    fig.update_traces(text = filter_df["Ship Mode"], textposition = "outside", textinfo = "percent+label")
+    st.plotly_chart(fig, use_container_width=True, height = 200)
+
+import plotly.figure_factory as ff
+st.subheader(":point_right: Month wise Sub-Category Sales Summary")
+with st.expander("Summary_Table"):
+    df_sample = df[0:5][["Region","State","City","Category","Sales","Profit","Quantity"]]
+    fig = ff.create_table(df_sample, colorscale = "Cividis")
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("Month wise sub-Category Table")
+    filter_df["month"] = filter_df["Order Date"].dt.month_name()
+    sub_category_Year = pd.pivot_table(data = filter_df, values = "Sales", index = ["Sub-Category"],columns = "month")
+    st.write(sub_category_Year.style.background_gradient(cmap="Blues"))
+
+# Create a scatter plot
+data1 = px.scatter(filter_df, x = "Sales", y = "Profit", size = "Quantity")
+data1.update_layout(
+    title={
+        'text': "Relationship between Sales and Profits using Scatter Plot",
+        'x': 0.5,
+        'xanchor': 'center',
+        'font': {'size': 20}
+    },
+    xaxis={
+        'title': {
+            'text': "Sales",
+            'font': {'size': 19}
+        }
+    },
+    yaxis={
+        'title': {
+            'text': "Profit", 
+            'font': {'size': 19}
+        }
+    }
+)
+st.plotly_chart(data1, use_container_width=True)
+
+with st.expander("View Data"):
+    st.write(filter_df.iloc[:500,1:20:2].style.background_gradient(cmap="Oranges"))
+
+# Download original DataSet
+csv = df.to_csv(index = False).encode('utf-8')
+st.download_button('Download Data', data = csv, file_name = "Data.csv",mime = "text/csv")
